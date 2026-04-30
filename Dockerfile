@@ -52,23 +52,32 @@ RUN pip install -r requirements.txt && \
 #     git clone https://github.com/Fannovel16/comfyui_controlnet_aux && \
 #     git clone https://github.com/cubiq/PuLID_ComfyUI
 
-# 5. Flux schnell model BAKED (~12GB)
-# Apache 2.0 license: free commercial use forever
+# 5. Flux schnell BAKED dividido em layers menores
+# (chunked pra evitar OOM no BuildKit exporting layers)
+
+# 5a. Configs + tokenizer (~50MB)
 RUN python -c "from huggingface_hub import snapshot_download; \
     snapshot_download(repo_id='black-forest-labs/FLUX.1-schnell', \
                        local_dir='/workspace/ComfyUI/models/diffusion_models/FLUX.1-schnell', \
-                       allow_patterns=['*.safetensors', '*.json', '*.txt'])"
+                       allow_patterns=['*.json', '*.txt', '*.md'])"
 
-# 6. Flux schnell precisa de CLIP encoders + VAE
-# Estes vêm separados do model principal
-RUN python -c "from huggingface_hub import snapshot_download; \
-    snapshot_download(repo_id='comfyanonymous/flux_text_encoders', \
-                       local_dir='/workspace/ComfyUI/models/text_encoders', \
-                       allow_patterns=['*.safetensors'])" && \
-    python -c "from huggingface_hub import hf_hub_download; \
+# 5b. VAE separado (~340MB)
+RUN python -c "from huggingface_hub import hf_hub_download; \
     hf_hub_download(repo_id='black-forest-labs/FLUX.1-schnell', \
                      filename='ae.safetensors', \
                      local_dir='/workspace/ComfyUI/models/vae')"
+
+# 5c. CLIP text encoders (~5GB)
+RUN python -c "from huggingface_hub import snapshot_download; \
+    snapshot_download(repo_id='comfyanonymous/flux_text_encoders', \
+                       local_dir='/workspace/ComfyUI/models/text_encoders', \
+                       allow_patterns=['*.safetensors'])"
+
+# 5d. Flux schnell main model (~12GB) — single file, layer único
+RUN python -c "from huggingface_hub import hf_hub_download; \
+    hf_hub_download(repo_id='black-forest-labs/FLUX.1-schnell', \
+                     filename='flux1-schnell.safetensors', \
+                     local_dir='/workspace/ComfyUI/models/diffusion_models/FLUX.1-schnell')"
 
 # 7. Workflows pré-baked
 COPY workflows/ /workspace/workflows/
