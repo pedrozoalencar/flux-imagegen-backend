@@ -1,0 +1,14 @@
+# Dependencies pro Docker image Flux schnell + ComfyUI backend.
+# A maioria sao instaladas no Dockerfile via git clone ComfyUI + pip install -r.
+# Este requirements.txt é referencial - nao usado direto no Dockerfile.
+
+runpod>=1.0
+huggingface_hub>=0.20
+torch>=2.5.0
+accelerate
+transformers>=4.40
+safetensors
+Pillow
+imageio
+numpy
+requests
